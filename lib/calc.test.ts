@@ -3,7 +3,9 @@ import { test, mock } from "node:test";
 import { summarize, unitsFrom } from "./calc.ts";
 import { gain, percent } from "./format.ts";
 import { fetchQuotes } from "./quotes.ts";
+import { checkPassword, hashPassword } from "./password.ts";
 import { seed } from "./seed.ts";
+import { parseSignup } from "./validate.ts";
 
 const near = (a: number | null, b: number, d = 0.02) => assert.ok(a !== null && Math.abs(a - b) <= d, `${a} ≠ ${b}`);
 
@@ -52,4 +54,15 @@ test("ดึงราคา: สำรอง CoinGecko, บอกตัวที
   const q = await fetchQuotes(seed.assets);
   assert.deepEqual(q, { fx: 33, prices: { 1: 700, 4: 80000 }, failed: ["QQQ", "QQQM"] });
   f.mock.restore();
+});
+
+test("รหัสผ่านและการสมัคร", async () => {
+  const h = await hashPassword("correct horse");
+  assert.ok(await checkPassword("correct horse", h));
+  assert.ok(!(await checkPassword("wrong", h)));
+  assert.ok(!(await checkPassword("", null)));
+  const ok = { username: " Som.Chai ", password: "12345678", confirm: "12345678" };
+  assert.equal(parseSignup(ok).username, "som.chai");
+  for (const bad of [{ username: "ab" }, { username: "a b c" }, { password: "1234567" }, { confirm: "x" }])
+    assert.throws(() => parseSignup({ ...ok, ...bad }));
 });

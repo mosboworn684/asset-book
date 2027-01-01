@@ -25,7 +25,9 @@ async function yahoo(symbol: string, currency: string): Promise<number> {
   return price;
 }
 
-async function quote(a: Asset): Promise<number> {
+type Target = Pick<Asset, "id" | "symbol" | "type" | "currency" | "quoteSymbol">;
+
+async function quote(a: Target): Promise<number> {
   try {
     return await yahoo(a.quoteSymbol!, a.currency);
   } catch (e) {
@@ -39,9 +41,16 @@ async function quote(a: Asset): Promise<number> {
 }
 
 /** ดึงเท่าที่ได้ ตัวที่พลาดอยู่ใน failed และราคาเดิมจะไม่ถูกทับ */
-export async function fetchQuotes(assets: Asset[]) {
+export async function fetchQuotes(assets: Target[]) {
   const targets = assets.filter((a) => a.quoteSymbol);
-  const [fx, ...rest] = await Promise.allSettled([yahoo("THB=X", "THB"), ...targets.map(quote)]);
+  // หลายคนถือตัวเดียวกัน ดึงครั้งเดียวพอ
+  const pending = new Map<string, Promise<number>>();
+  const once = (a: Target) => {
+    const key = [a.quoteSymbol, a.currency, a.type, a.symbol].join("|");
+    if (!pending.has(key)) pending.set(key, quote(a));
+    return pending.get(key)!;
+  };
+  const [fx, ...rest] = await Promise.allSettled([yahoo("THB=X", "THB"), ...targets.map(once)]);
   const prices: Record<number, number> = {};
   const failed: string[] = [];
   if (fx.status === "rejected") failed.push("USD/THB");

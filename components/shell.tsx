@@ -12,7 +12,7 @@ const MENU = [
   { href: "/history", label: "ประวัติการซื้อ", icon: "M4 6h16M4 12h16M4 18h10" },
 ];
 
-export function Shell({ children, logout }: { children: ReactNode; logout?: () => Promise<void> }) {
+export function Shell({ children, user, logout }: { children: ReactNode; user?: string; logout?: () => Promise<void> }) {
   const path = usePathname();
   const { demo, data, toast, open } = useStore();
   return (
@@ -35,6 +35,7 @@ export function Shell({ children, logout }: { children: ReactNode; logout?: () =
         </button>
         <div className="foot">
           <span>ราคา ณ {thaiStamp(data.pricedAt)}</span>
+          {user && <b>{user}</b>}
           {logout && <form action={logout}><button className="link">ออกจากระบบ</button></form>}
         </div>
       </aside>

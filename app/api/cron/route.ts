@@ -1,4 +1,4 @@
-import { hasDb, refreshPrices } from "@/lib/db";
+import { hasDb, refreshEveryone } from "@/lib/db";
 
 export const maxDuration = 30;
 
@@ -8,7 +8,7 @@ export async function GET(req: Request) {
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
   if (!hasDb()) return Response.json({ error: "no database" }, { status: 503 });
   try {
-    return Response.json({ failed: await refreshPrices() });
+    return Response.json({ failed: await refreshEveryone() });
   } catch (e) {
     console.error(e);
     return Response.json({ error: "refresh failed" }, { status: 502 });

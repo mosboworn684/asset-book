@@ -56,3 +56,11 @@ export function parsePrices(x: PricesInput): PricesInput {
     prices: Object.fromEntries(Object.entries(x.prices).map(([id, p]) => [validId(id), positive(p, "ราคา")])),
   };
 }
+
+export function parseSignup(x: { username: string; password: string; confirm: string }) {
+  const username = x.username.trim().toLowerCase();
+  if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) fail("ชื่อผู้ใช้ต้องยาว 3–30 ตัว ใช้ a–z, 0–9, จุด, ขีด และขึ้นต้นด้วยตัวอักษรหรือตัวเลข");
+  if (x.password.length < 8 || x.password.length > 200) fail("รหัสผ่านต้องยาวอย่างน้อย 8 ตัว");
+  if (x.password !== x.confirm) fail("รหัสผ่านสองช่องไม่ตรงกัน");
+  return { username, password: x.password };
+}

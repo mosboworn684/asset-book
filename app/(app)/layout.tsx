@@ -1,10 +1,9 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import * as actions from "@/app/actions";
 import { Shell } from "@/components/shell";
 import { StoreProvider } from "@/components/store";
-import { COOKIE, passwordMissing, validToken } from "@/lib/auth";
+import { currentUser } from "@/lib/auth";
 import { hasDb, loadPortfolio } from "@/lib/db";
 import { seed } from "@/lib/seed";
 
@@ -14,11 +13,13 @@ const { savePurchase, deletePurchase, saveAsset, deleteAsset, savePrices, refres
 const live = { savePurchase, deletePurchase, saveAsset, deleteAsset, savePrices, refreshPrices };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  if (!validToken((await cookies()).get(COOKIE)?.value)) redirect("/login");
-  const db = hasDb();
+  // ยังไม่ต่อฐานข้อมูล = โหมดตัวอย่าง ใช้ข้อมูลสมมติ
+  if (!hasDb()) return <StoreProvider initial={seed} actions={null}><Shell>{children}</Shell></StoreProvider>;
+  const user = await currentUser();
+  if (!user) redirect("/login");
   return (
-    <StoreProvider initial={db ? await loadPortfolio() : seed} actions={db ? live : null}>
-      <Shell logout={passwordMissing() ? undefined : actions.logout}>{children}</Shell>
+    <StoreProvider key={user.id} initial={await loadPortfolio(user.id)} actions={live}>
+      <Shell user={user.username} logout={actions.logout}>{children}</Shell>
     </StoreProvider>
   );
 }
